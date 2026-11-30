@@ -38,8 +38,7 @@ const snapshotPath = rawInput.endsWith('.json') ? rawInput : join(rawInput, 'sna
 
 if (!existsSync(snapshotPath)) {
   process.stderr.write(
-    `token-radar: snapshot not found at ${snapshotPath} (MAKEFUN_INPUT_DIR=${envInput ?? 'unset'}). Pass --input <path|dir>
-`,
+    `token-radar: snapshot not found at ${snapshotPath} (MAKEFUN_INPUT_DIR=${envInput ?? 'unset'}). Pass --input <path|dir>\n`,
   );
   process.exit(2);
 }
@@ -54,15 +53,13 @@ const { board, radar } = buildRadar(snapshotData);
 // Validate board invariants against competition rules
 const modelIssue = boardIssue(board, snapshotData);
 if (modelIssue !== null) {
-  process.stderr.write(`token-radar: validation failed on model output: ${modelIssue}
-`);
+  process.stderr.write(`token-radar: validation failed on model output: ${modelIssue}\n`);
   process.exit(1);
 }
 
 // Ensure clean output directory structure
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, 'board.json'), `${JSON.stringify({ rows: board })}
-`);
+writeFileSync(join(outDir, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 writeFileSync(join(outDir, 'data.js'), dataScript(radar));
 
 // Copy client dashboard files
@@ -93,8 +90,7 @@ for (const shotName of CANONICAL_SCREENSHOTS) {
     const size = statSync(shotPath).size;
     if (size > SCREENSHOT_LIMITS.max_bytes) {
       process.stderr.write(
-        `token-radar: screenshot ${shotName} is ${size} bytes, exceeds ${SCREENSHOT_LIMITS.max_bytes} limit
-`,
+        `token-radar: screenshot ${shotName} is ${size} bytes, exceeds ${SCREENSHOT_LIMITS.max_bytes} limit\n`,
       );
       process.exit(1);
     }
@@ -105,16 +101,14 @@ for (const shotName of CANONICAL_SCREENSHOTS) {
 
 if (transferredShots.length < 3) {
   process.stderr.write(
-    `token-radar: missing screenshots; found ${transferredShots.length}, requires 3 (board, detail, filtered)
-`,
+    `token-radar: missing screenshots; found ${transferredShots.length}, requires 3 (board, detail, filtered)\n`,
   );
   process.exit(1);
 }
 
 for (const name of transferredShots) {
   if (!VALID_IMAGE_NAME.test(name)) {
-    process.stderr.write(`token-radar: invalid filename for screenshot: ${name}
-`);
+    process.stderr.write(`token-radar: invalid filename for screenshot: ${name}\n`);
     process.exit(1);
   }
 }
@@ -130,8 +124,6 @@ writeFileSync(
 );
 
 process.stdout.write(
-  `token-radar: successfully processed ${snapshotData.protocols.length} protocols (${snapshotData.watchlist.length} watchlist) into ${board.length} ranked rows
-` +
-    `token-radar: generated board.json, data.js, dashboard/ (${transferredShots.length} shots), and dossier.json at ${outDir}
-`,
+  `token-radar: successfully processed ${snapshotData.protocols.length} protocols (${snapshotData.watchlist.length} watchlist) into ${board.length} ranked rows\n` +
+    `token-radar: generated board.json, data.js, dashboard/ (${transferredShots.length} shots), and dossier.json at ${outDir}\n`,
 );
