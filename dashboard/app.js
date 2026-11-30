@@ -1,13 +1,22 @@
-// TOKEN RADAR v2.4 — Dark Quant Terminal Engine
+// TOKEN RADAR v2.4.1 — Dark Institutional Quant Terminal Engine
+//
+// Client runtime for the pre-token protocol valuation board.
+// Visualizes sub-linear peer OLS regressions, empirical cohort hazard models,
+// walk-forward out-of-sample coverage bars, and deterministic farm execution steps.
+//
+// Designed to render crisply inside a 1024x1024 browser viewport for automated
+// competition dossier capture while maintaining interactive fidelity.
+
 (function () {
   'use strict';
 
   var DATA = window.RADAR;
   if (!DATA) {
-    console.error('window.RADAR not loaded');
+    console.error('TOKEN RADAR: window.RADAR data payload not loaded');
     return;
   }
 
+  // Reactive dashboard state
   var state = {
     q: '',
     category: 'all',
@@ -16,13 +25,13 @@
     sortCol: 'rank',
     sortAsc: true,
     selected: null,
-    // Live scenario inputs
+    // Live scenario sensitivity inputs
     depositUsd: DATA.validation.scenario.deposit_usd,
     poolShare: DATA.validation.scenario.drop_pool_share,
     hurdleHourly: DATA.validation.scenario.hurdle_usd_per_hour
   };
 
-  // Formatters
+  // --- Numeric formatters ----------------------------------------------------
   function fmtUsd(n) {
     if (n === null || n === undefined || isNaN(n)) return '—';
     if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
@@ -41,7 +50,7 @@
     return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
   }
 
-  // Dom refs
+  // --- Cached DOM nodes ------------------------------------------------------
   var elBadges = document.getElementById('integrity-badges');
   var elKpi = document.getElementById('kpi-grid');
   var elMethod = document.getElementById('methodology');
@@ -53,7 +62,7 @@
   var elDrawerContent = document.getElementById('drawer-content');
   var elDrawerClose = document.querySelector('.drawer-close');
 
-  // ========== RENDER INTEGRITY BADGES ==========
+  // --- Integrity badges: snapshot ledger, coverage, OOS performance ----------
   function renderBadges() {
     var v = DATA.validation;
     var badges = [
@@ -69,7 +78,7 @@
     }).join('');
   }
 
-  // ========== RENDER KPIS ==========
+  // --- Headline KPI grid: aggregate stats across pre-token cohort ------------
   function renderKpis() {
     var totalTvl = DATA.rows.reduce(function (s, r) { return s + r.tvl_usd; }, 0);
     var totalImplied = DATA.rows.reduce(function (s, r) { return s + r.implied_value_usd; }, 0);
@@ -92,7 +101,7 @@
     }).join('');
   }
 
-  // ========== RENDER METHODOLOGY ==========
+  // --- Methodology banner: exact formula, parameter bounds, OOS strip -------
   function renderMethodology() {
     elMethod.innerHTML =
       '<div class="title">Empirical Valuation & Economics Formula</div>' +
@@ -108,7 +117,7 @@
     renderWfStrip();
   }
 
-  // ========== WALK-FORWARD VALIDATION STRIP (above the fold) ==========
+  // --- Walk-forward strip: out-of-sample metrics shown above the fold --------
   function renderWfStrip() {
     var el = document.getElementById('wf-strip');
     if (!el) return;
@@ -134,7 +143,7 @@
     }).join('');
   }
 
-  // ========== RENDER CONTROLS ==========
+  // --- Filter and scenario controls ------------------------------------------
   function renderControls() {
     var categories = ['all'].concat(Array.from(new Set(DATA.rows.map(function (r) { return r.category; }).filter(Boolean))).sort());
     var catOpts = categories.map(function (c) {
@@ -174,7 +183,7 @@
         '</div>' +
       '</div>';
 
-    // Bind listeners
+    // Event bindings
     document.getElementById('ctrl-search').addEventListener('input', function (e) {
       state.q = e.target.value.toLowerCase().trim();
       renderTable();
@@ -199,7 +208,7 @@
     });
   }
 
-  // ========== TABLE HEADERS ==========
+  // --- Table column specs ----------------------------------------------------
   var COLUMNS = [
     { id: 'rank', label: 'Rank', cls: 'col-rank' },
     { id: 'name', label: 'Protocol', cls: 'col-name' },
@@ -238,14 +247,14 @@
     });
   }
 
-  // ========== RENDER TABLE BODY ==========
+  // --- Filtering and sorting engine ------------------------------------------
   function filterAndSortRows() {
     return DATA.rows.filter(function (r) {
       if (state.q && !r.name.toLowerCase().includes(state.q) && !r.slug.toLowerCase().includes(state.q)) return false;
       if (state.category !== 'all' && r.category !== state.category) return false;
       if (r.tvl_usd < state.minTvl) return false;
 
-      // Recompute verdict dynamically from live hurdle
+      // Recompute verdict dynamically against the live hurdle slider
       var dynamicVerdict = r.verdict;
       if (r.net_hourly_yield_usd >= state.hurdleHourly) dynamicVerdict = 'FARM';
       else if (r.net_hourly_yield_usd >= 2) dynamicVerdict = 'MARGINAL';
@@ -265,10 +274,10 @@
     });
   }
 
+  // --- Board table body renderer ---------------------------------------------
   function renderTable() {
     var rows = filterAndSortRows();
 
-    // Min/max implied for whisker bar scale
     var maxImplied = DATA.rows.reduce(function (m, r) { return Math.max(m, r.implied_high_usd); }, 1);
 
     var html = rows.map(function (r) {
@@ -282,12 +291,6 @@
 
       var growthColor = (r.change_7d || 0) >= 0 ? 'var(--emerald)' : 'var(--red)';
       var chainList = (r.chains || []).slice(0, 3).join(', ') + ((r.chains || []).length > 3 ? ' +' + (r.chains.length - 3) : '');
-
-      // Whisker bar %
-      var lowPct = Math.min(100, Math.max(0, (r.implied_low_usd / maxImplied) * 100));
-      var highPct = Math.min(100, Math.max(0, (r.implied_high_usd / maxImplied) * 100));
-      var midPct = Math.min(100, Math.max(0, (r.implied_value_usd / maxImplied) * 100));
-      var widthPct = Math.max(2, highPct - lowPct);
 
       return '<tr class="' + selCls + '" data-slug="' + r.slug + '">' +
         '<td class="col-rank">#' + r.rank + '</td>' +
@@ -316,9 +319,9 @@
 
     elTbody.innerHTML = html;
 
-    // Row selection and inspection listeners
+    // Row selection and inspection handlers
     elTbody.querySelectorAll('tr').forEach(function (tr) {
-      tr.addEventListener('click', function (e) {
+      tr.addEventListener('click', function () {
         var slug = tr.getAttribute('data-slug');
         var row = DATA.rows.find(function (x) { return x.slug === slug; });
         if (row) openDrawer(row);
@@ -326,10 +329,9 @@
     });
   }
 
-  // ========== RENDER VALIDATION DRAWER ==========
+  // --- Validation details drawer ---------------------------------------------
   function renderValidation() {
     var v = DATA.validation;
-    var ols = v.ols;
     var miss = v.miss_multiplicative;
     var cov = v.coverage;
     var odds = v.odds_brier;
@@ -393,12 +395,12 @@
       '</div>';
   }
 
-  // ========== DRAWER / MODAL DETAIL ==========
+  // --- Protocol inspection drawer --------------------------------------------
   function openDrawer(r) {
     state.selected = r;
-    renderTable(); // update highlight
+    renderTable();
 
-    // Find peer comps in live traded list with similar category
+    // Pull closest peer comps from the live traded universe
     var pool = DATA.live || [];
     var sameCat = pool.filter(function (lp) { return lp.category === r.category; });
     var comps = sameCat
@@ -492,12 +494,11 @@
 
   elDrawerClose.addEventListener('click', closeDrawer);
 
-  // Esc key closes drawer
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeDrawer();
   });
 
-  // Init
+  // --- Bootstrap -------------------------------------------------------------
   renderBadges();
   renderKpis();
   renderMethodology();
@@ -506,10 +507,7 @@
   renderTable();
   renderValidation();
 
-  // ========== SCREENSHOT / DEEP-LINK MODES ==========
-  // ?mode=farm        -> verdict filter pinned to FARM
-  // ?mode=detail      -> open the audit drawer on rank 1
-  // ?mode=validation  -> collapse the board and jump to the validation panel
+  // Deep link modes for screenshot captures
   var MODE = (new URLSearchParams(window.location.search)).get('mode');
   if (MODE === 'farm') {
     state.verdict = 'FARM';
