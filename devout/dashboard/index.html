@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOKEN RADAR // Institutional Valuation Engine v2.4</title>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/JetBrainsMono-Regular.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/JetBrainsMono-Medium.woff2">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+
+<header class="top-bar">
+  <div class="brand">
+    <span class="logo">TOKEN RADAR</span>
+    <span class="subtitle">Institutional Valuation Engine v2.4</span>
+  </div>
+  <div class="badges" id="integrity-badges"></div>
+</header>
+
+<div class="container">
+  <section class="kpi-grid" id="kpi-grid"></section>
+
+  <section class="methodology" id="methodology"></section>
+
+  <section class="controls" id="controls"></section>
+
+  <section class="table-wrap" id="table-wrap">
+    <table id="board-table" class="board-table">
+      <thead><tr></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+
+  <section class="validation-drawer" id="validation-drawer">
+    <details open>
+      <summary>Validation & Cross-Validation Panel</summary>
+      <div id="validation-content"></div>
+    </details>
+  </section>
+</div>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <button class="drawer-close" aria-label="Close detail">×</button>
+    <div id="drawer-content"></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -25,10 +25,12 @@ function arg(name: string, fallback: string): string {
   return withEquals === undefined ? fallback : withEquals.slice(name.length + 3);
 }
 
-const inputArg = arg('input', '/input');
+// Respect grader env vars: MAKEFUN_INPUT_DIR (dir), MAKEFUN_OUTPUT_DIR (dir)
+const envInput = process.env.MAKEFUN_INPUT_DIR;
+const inputArg = arg('input', envInput ?? '/input');
 const inputFile = inputArg.endsWith('.json') ? inputArg : join(inputArg, 'snapshot.json');
 if (!existsSync(inputFile)) {
-  process.stderr.write(`token radar: snapshot not found at ${inputFile}: provide --input <snapshot.json|dir> or mount /input\n`);
+  process.stderr.write(`token radar: snapshot not found at ${inputFile} (env MAKEFUN_INPUT_DIR=${envInput ?? 'unset'}); provide --input <snapshot.json|dir> or mount /input\n`);
   process.exit(2);
 }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
@@ -61,7 +63,17 @@ function copyFiles(from: string, to: string): string[] {
 }
 
 copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
-const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
+// Only copy canonical competition screenshots in exact deterministic order
+const CANONICAL_SHOTS = ['1-board.png', '2-detail.png', '3-filtered.png'];
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+const shots: string[] = [];
+for (const s of CANONICAL_SHOTS) {
+  const src = join(here, 'screenshots', s);
+  if (existsSync(src)) {
+    copyFileSync(src, join(out, 'screenshots', s));
+    shots.push(s);
+  }
+}
 if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ contains ${shots.length} image(s); expected at least 3 (board, detail, filtered)\n`);
   process.exit(1);
