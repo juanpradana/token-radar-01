@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
+<a class="skip" href="#board-table">Skip to the board</a>
 
 <header class="top-bar">
   <div class="brand">
@@ -19,10 +19,12 @@
   <div class="badges" id="integrity-badges"></div>
 </header>
 
+<div class="meta-strip" id="meta-strip"></div>
+
 <div class="container">
   <section class="kpi-grid" id="kpi-grid"></section>
 
-  <section class="methodology" id="methodology"></section>
+  <section class="methodology" id="methodology"><details><summary>Valuation Methodology (8 Pillars)</summary><div id="methodology-content"></div></details></section>
 
   <section class="controls" id="controls"></section>
 
@@ -33,9 +35,27 @@
     </table>
   </section>
 
+  <section class="live-table-wrap" id="live-table-wrap">
+    <h3>Live Protocols — Traded Comparables</h3>
+    <table id="live-table" class="board-table">
+      <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Mcap</th><th>7d</th><th>Mcap/TVL</th></tr></thead>
+      <tbody id="live-body"></tbody>
+    </table>
+  </section>
+
+  <section class="cohort-table-wrap" id="cohort-table-wrap">
+    <h3>Launch Odds by Age Cohort</h3>
+    <table id="cohort-table" class="board-table">
+      <thead><tr><th>Cohort</th><th>Annual Hazard</th><th>Age Frequency</th><th>24-Month Odds</th><th>Samples</th></tr></thead>
+      <tbody id="cohort-body"></tbody>
+    </table>
+  </section>
+
+  <section class="scenario-card" id="scenario-card"></section>
+
   <section class="validation-drawer" id="validation-drawer">
     <details open>
-      <summary>Validation & Cross-Validation Panel</summary>
+      <summary>Validation &amp; Cross-Validation Panel</summary>
       <div id="validation-content"></div>
     </details>
   </section>
@@ -51,6 +71,7 @@
 <div id="toast" aria-live="polite"></div>
 
 <script src="../data.js"></script>
+<script src="charts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
