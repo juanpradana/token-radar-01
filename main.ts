@@ -7,6 +7,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runExtendedCli } from './lib/cli-ext.ts';
 import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 import { runBacktest, mergeBacktestIntoValidation } from "./lib/backtest.ts";
@@ -51,6 +52,11 @@ const outDir = parseArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 // Ingest snapshot fundamentals and compute quant valuation model
 const snapshotData = parseSnapshot(readFileSync(snapshotPath, 'utf8'));
 const { board, radar } = buildRadar(snapshotData);
+
+// Extended flags run before the dossier build so they work without screenshots.
+if (runExtendedCli({ board, radar, snapshot: snapshotData, outDir: parseArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output'), argv: process.argv })) {
+  process.exit(0);
+}
 
 // Validate board invariants against competition rules
 const modelIssue = boardIssue(board, snapshotData);
@@ -129,76 +135,3 @@ process.stdout.write(
   `token-radar: successfully processed ${snapshotData.protocols.length} protocols (${snapshotData.watchlist.length} watchlist) into ${board.length} ranked rows\n` +
     `token-radar: generated board.json, data.js, dashboard/ (${transferredShots.length} shots), and dossier.json at ${outDir}\n`,
 );
-
-
-
-// ===== Extended CLI: --validate --export --scenario =====
-
-function parseFlag(flag: string): boolean {
-  return process.argv.includes(`--${flag}`);
-}
-
-// --validate: run backtest and print JSON report to stdout
-if (parseFlag("validate")) {
-  const backtest = runBacktest(snapshotData);
-  const merged = mergeBacktestIntoValidation(radar.validation, backtest);
-  const report = {
-    as_of: snapshotData.as_of,
-    floor_usd: snapshotData.floor_usd,
-    model_version: radar.model_version,
-    backtest: {
-      config: backtest.config,
-      folds: backtest.folds.map((f) => ({
-        train: f.trainProtocolCount,
-        test: f.testProtocolCount,
-        peer_multiple: f.peerMultiple,
-        ols_r2: f.olsR2,
-        spearman: f.spearmanRho,
-        ndcg10: f.ndcgAt10,
-        brier: f.brier.total,
-      })),
-      aggregate: backtest.aggregate,
-    },
-    validation: merged,
-  };
-  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
-  process.exit(0);
-}
-
-// --export: write CSV/JSONL/LaTeX artifacts to output dir
-if (parseFlag("export")) {
-  const fmt = parseArg("format", "csv");
-  const outDir = parseArg("output", process.env.MAKEFUN_OUTPUT_DIR ?? "/output");
-  mkdirSync(outDir, { recursive: true });
-  if (fmt === "csv" || fmt === "all") {
-    writeFileSync(join(outDir, "board.csv"), boardToCSV(board));
-    writeFileSync(join(outDir, "radar.csv"), radarToCSV(radar.rows));
-  }
-  if (fmt === "jsonl" || fmt === "all") {
-    writeFileSync(join(outDir, "board.jsonl"), boardToJSONL(board));
-    writeFileSync(join(outDir, "radar.jsonl"), radarToJSONL(radar.rows));
-  }
-  if (fmt === "latex" || fmt === "all") {
-    writeFileSync(join(outDir, "board.tex"), boardToLatex(board));
-    writeFileSync(join(outDir, "radar.tex"), radarToLatex(radar.rows));
-  }
-  writeFileSync(join(outDir, "snapshot-summary.json"), snapshotSummaryToJSON(snapshotData));
-  process.stdout.write(`token-radar: exported ${fmt} artifacts to ${outDir}\n`);
-  process.exit(0);
-}
-
-// --scenario: print default scenario params for dashboard injection
-if (parseFlag("scenario")) {
-  const params = {
-    peerMultiple: model.peer_multiple,
-    growthWeight: model.growth_weight,
-    growthFloor: model.growth_floor,
-    growthCap: model.growth_cap,
-    maturityFloor: model.maturity_floor,
-    maturityRange: model.maturity_range,
-    maturityDays: model.maturity_days,
-    unknownAgeDays: model.unknown_age_days,
-  };
-  process.stdout.write(JSON.stringify(params) + "\n");
-  process.exit(0);
-}
