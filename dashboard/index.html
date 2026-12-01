@@ -3,9 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TOKEN RADAR // Institutional Valuation Engine v2.4</title>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/JetBrainsMono-Regular.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/JetBrainsMono-Medium.woff2">
+<title>Token Radar — Launch Value Board</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -14,7 +12,7 @@
 <header class="top-bar">
   <div class="brand">
     <span class="logo">TOKEN RADAR</span>
-    <span class="subtitle">Institutional Valuation Engine v2.4</span>
+    <span class="subtitle">what a protocol's token may be worth, and how to farm it first</span>
   </div>
   <div class="badges" id="integrity-badges"></div>
 </header>
@@ -24,51 +22,84 @@
 <div class="container">
   <section class="kpi-grid" id="kpi-grid"></section>
 
-  <section class="methodology" id="methodology"><details><summary>Valuation Methodology (8 Pillars)</summary><div id="methodology-content"></div></details></section>
-
-  <section class="controls" id="controls"></section>
+  <section class="controls" id="controls">
+    <input type="search" id="q" placeholder="Filter by name, slug, category or chain" aria-label="Filter protocols">
+    <select id="verdict" aria-label="Verdict filter">
+      <option value="">Every verdict</option>
+      <option value="FARM">FARM only</option>
+      <option value="WATCH">WATCH only</option>
+      <option value="SKIP">SKIP only</option>
+    </select>
+    <select id="category" aria-label="Category filter"><option value="">Every category</option></select>
+    <label class="toggle"><input type="checkbox" id="watch-only"> watchlist only</label>
+    <button type="button" id="reset">Reset</button>
+    <span class="count" id="count" aria-live="polite"></span>
+  </section>
 
   <section class="table-wrap" id="table-wrap">
     <table id="board-table" class="board-table">
-      <thead><tr></tr></thead>
-      <tbody id="tbody"></tbody>
+      <thead><tr id="board-head"></tr></thead>
+      <tbody id="board-body"></tbody>
     </table>
   </section>
 
+  <section class="grid-two">
+    <div class="card">
+      <h3>Implied value spread</h3>
+      <p class="hint">Each bar counts board rows in a log-scale bucket of implied value, split by verdict.</p>
+      <div id="hist-chart" class="chart"></div>
+    </div>
+    <div class="card">
+      <h3>TVL against implied value</h3>
+      <p class="hint">Watchlist rows sit larger. The dashed diagonal is where implied value equals TVL.</p>
+      <div id="scatter-chart" class="chart"></div>
+    </div>
+  </section>
+
   <section class="live-table-wrap" id="live-table-wrap">
-    <h3>Live Protocols — Traded Comparables</h3>
+    <h3>Live protocols — the traded comparables</h3>
+    <p class="hint">Protocols that already carry a token, shown as the yardstick the model prices against.</p>
     <table id="live-table" class="board-table">
-      <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Mcap</th><th>7d</th><th>Mcap/TVL</th></tr></thead>
+      <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th><th class="num">MC / TVL</th></tr></thead>
       <tbody id="live-body"></tbody>
     </table>
   </section>
 
   <section class="cohort-table-wrap" id="cohort-table-wrap">
-    <h3>Launch Odds by Age Cohort</h3>
+    <h3>Launch odds by age cohort</h3>
+    <p class="hint">How often a protocol of each age issued a token inside two years, from the snapshot's own history.</p>
     <table id="cohort-table" class="board-table">
-      <thead><tr><th>Cohort</th><th>Annual Hazard</th><th>Age Frequency</th><th>24-Month Odds</th><th>Samples</th></tr></thead>
+      <thead><tr><th>Cohort</th><th class="num">Annual hazard</th><th class="num">Age share</th><th class="num">24-month odds</th><th class="num">Samples</th></tr></thead>
       <tbody id="cohort-body"></tbody>
     </table>
+    <div id="cohort-chart" class="chart"></div>
   </section>
 
   <section class="scenario-card" id="scenario-card"></section>
 
   <section class="validation-drawer" id="validation-drawer">
-    <details open>
-      <summary>Validation &amp; Cross-Validation Panel</summary>
+    <details>
+      <summary>Validation, calibration and the model's own errors</summary>
       <div id="validation-content"></div>
+    </details>
+  </section>
+
+  <section class="methodology" id="methodology">
+    <details>
+      <summary>How the implied value is built</summary>
+      <div id="methodology-content"></div>
     </details>
   </section>
 </div>
 
-<div class="drawer" id="drawer" aria-hidden="true">
+<div class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
   <div class="drawer-inner">
-    <button class="drawer-close" aria-label="Close detail">×</button>
+    <button class="drawer-close" id="drawer-close" aria-label="Close detail">&times;</button>
     <div id="drawer-content"></div>
   </div>
 </div>
 
-<div id="toast" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script src="../data.js"></script>
 <script src="charts.js"></script>
