@@ -7,3 +7,6 @@ trace_current.jsonl
 dryrun.tar.gz
 with_sess.tar.gz
 trace_bundle.tar.gz
+.claude-flow/
+run_claude_tasks.py
+tasks*.json
