@@ -1,3 +1,9 @@
 makefun-new-keypair.json
 out/
 transcripts.tar.gz
+*.jsonl
+sess_current.json
+trace_current.jsonl
+dryrun.tar.gz
+with_sess.tar.gz
+trace_bundle.tar.gz
